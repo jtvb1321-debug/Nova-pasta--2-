@@ -12,7 +12,7 @@ import { formatarDataHoraCompleta, VISUAL_STATUS } from './visual'
 
 const SITUACOES = [['andamento', 'Em andamento'], ['concluidas', 'Concluídas'], ['todas', 'Todas']] as const
 
-export function CentralInstalacoes() {
+export function CentralInstalacoes({ modoJanela = false }: { modoJanela?: boolean }) {
   const [situacao, setSituacao] = useState<(typeof SITUACOES)[number][0]>('andamento')
   const [busca, setBusca] = useState('')
   const q = useQuery<{ data: ResumoInstalacao[] }>({
@@ -23,7 +23,7 @@ export function CentralInstalacoes() {
       if (!r.ok) throw new Error(c?.error || 'Não foi possível carregar as instalações.')
       return c
     },
-    refetchInterval: 15_000, refetchIntervalInBackground: false, staleTime: 5_000,
+    refetchInterval: 15_000, refetchIntervalInBackground: modoJanela, staleTime: 5_000,
   })
   const lista = q.data?.data ?? []
 
@@ -35,6 +35,7 @@ export function CentralInstalacoes() {
           <p className="text-xs text-tema-suave">Cada chamado de instalação tem seu próprio mapa de acompanhamento, criado automaticamente quando o NOC abre o chamado.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {!modoJanela && <button type="button" onClick={() => window.open('/painel-instalacao', 'gts-painel-instalacoes', 'popup=yes,width=1500,height=950')} className="gts-btn-secondary text-xs">Abrir em janela separada</button>}
           <div className="inline-flex rounded-lg border border-tema-linha p-0.5" role="group" aria-label="Situação">
             {SITUACOES.map(([v, t]) => <button key={v} type="button" aria-pressed={situacao === v} onClick={() => setSituacao(v)} className={cn('min-h-9 rounded-md px-3 text-xs font-medium', situacao === v ? 'bg-orange-500/10 text-orange-800' : 'text-tema-suave hover:text-tema-tinta')}>{t}</button>)}
           </div>
@@ -53,7 +54,7 @@ export function CentralInstalacoes() {
           const S = v.icone
           return (
             <li key={i.chamadoId}>
-              <Link href={`/instalacoes/${i.chamadoId}`} className={cn('block rounded-2xl border bg-tema-superficie p-3 transition-colors hover:bg-tema-contraste/[0.03] focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-500', v.borda)}>
+              <Link href={`${modoJanela ? '/painel-instalacao' : '/instalacoes'}/${i.chamadoId}`} className={cn('block rounded-2xl border bg-tema-superficie p-3 transition-colors hover:bg-tema-contraste/[0.03] focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-500', v.borda)}>
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0"><p className="truncate text-sm font-semibold text-tema-tinta">{i.cliente}</p><p className="truncate text-[11px] text-tema-suave">{i.codigo} · {i.cidade}</p></div>
                   <span className={cn('inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold', v.chip)}><S className="h-3 w-3" aria-hidden />{i.atrasada ? 'Atrasado' : i.bloqueada ? 'Bloqueado' : v.nome}</span>

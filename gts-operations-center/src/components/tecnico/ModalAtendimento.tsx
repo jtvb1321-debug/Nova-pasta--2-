@@ -506,7 +506,7 @@ export function ModalAtendimento({ chamado, onClose, onAvancar, enviando, proxim
         {!tokenAvaliacao && (etapa === 'AGUARDANDO' || etapa === 'DESLOCAMENTO' || etapa === 'ATENDIMENTO') && (
           <div className="flex-shrink-0 border-t border-tema-linha bg-tema-superficie px-4 pt-3 pb-4 space-y-2">
             {chamado.tipo === 'INSTALACAO' && (
-              <Link href={`/instalacoes/${chamado.id}`} className="flex min-h-[44px] w-full items-center justify-center rounded-xl border border-orange-500/30 bg-orange-500/[0.07] px-3 text-sm font-semibold text-orange-800 hover:bg-orange-500/15">
+              <Link href={`/painel-instalacao/${chamado.id}`} className="flex min-h-[44px] w-full items-center justify-center rounded-xl border border-orange-500/30 bg-orange-500/[0.07] px-3 text-sm font-semibold text-orange-800 hover:bg-orange-500/15">
                 Acompanhar instalação (chegada, testes e pendências)
               </Link>
             )}

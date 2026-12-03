@@ -8,7 +8,7 @@ import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSession } from 'next-auth/react'
-import { ArrowLeft, ExternalLink, List, Map as MapIcon, RefreshCw, WifiOff } from 'lucide-react'
+import { AppWindow, ArrowLeft, ExternalLink, List, Map as MapIcon, RefreshCw, WifiOff } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { GrafoInstalacao } from '@/lib/instalacoes/tipos'
 import { PainelEtapa, type Selecao } from './PainelEtapa'
@@ -27,21 +27,21 @@ async function buscarGrafo(chamadoId: string): Promise<GrafoInstalacao> {
 }
 
 /** Atualizacao automatica: o servidor e' a fonte; a tela so reconsulta (10 s com a aba visivel, mais devagar se houver erro) e preserva zoom, posicao e selecao. */
-export function useGrafoInstalacao(chamadoId: string) {
+export function useGrafoInstalacao(chamadoId: string, emSegundoPlano = false) {
   const qc = useQueryClient()
   const q = useQuery<GrafoInstalacao>({
     queryKey: ['instalacao', chamadoId], queryFn: () => buscarGrafo(chamadoId),
-    refetchInterval: query => (query.state.status === 'error' ? 30_000 : 10_000), refetchIntervalInBackground: false, refetchOnWindowFocus: true, refetchOnReconnect: true,
+    refetchInterval: query => (query.state.status === 'error' ? 30_000 : 10_000), refetchIntervalInBackground: emSegundoPlano, refetchOnWindowFocus: true, refetchOnReconnect: true,
     retry: (n, e) => n < 3 && !/n[aã]o encontrada|permiss/i.test((e as Error).message), staleTime: 5_000,
   })
   const definir = useCallback((g: GrafoInstalacao) => qc.setQueryData(['instalacao', chamadoId], g), [qc, chamadoId])
   return { ...q, definir }
 }
 
-export function AcompanhamentoInstalacao({ chamadoId, voltarHref = '/instalacoes' }: { chamadoId: string; voltarHref?: string }) {
+export function AcompanhamentoInstalacao({ chamadoId, voltarHref = '/instalacoes', modoJanela = false }: { chamadoId: string; voltarHref?: string; modoJanela?: boolean }) {
   const { data: sessao } = useSession()
   const perfil = (sessao?.user as { role?: string } | undefined)?.role
-  const { data: grafo, error, isLoading, isFetching, refetch, definir } = useGrafoInstalacao(chamadoId)
+  const { data: grafo, error, isLoading, isFetching, refetch, definir } = useGrafoInstalacao(chamadoId, modoJanela) // janela separada: continua atualizando mesmo escondida atras de outra
   const [selecionadoId, setSelecionadoId] = useState<string | null>(null)
   const [painelAberto, setPainelAberto] = useState(true)
   const [visao, setVisao] = useState<'mapa' | 'lista'>('mapa')
@@ -89,12 +89,13 @@ export function AcompanhamentoInstalacao({ chamadoId, voltarHref = '/instalacoes
       <section aria-label="Resumo da instalação" className="card-orbia space-y-2.5 p-3 sm:p-4">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
-            <Link href={voltarHref} className="mb-1 inline-flex items-center gap-1 text-[11px] font-medium text-tema-suave hover:text-tema-tinta"><ArrowLeft className="h-3 w-3" aria-hidden />Central de Instalações</Link>
+            <Link href={voltarHref} className="mb-1 inline-flex items-center gap-1 text-[11px] font-medium text-tema-suave hover:text-tema-tinta"><ArrowLeft className="h-3 w-3" aria-hidden />{modoJanela && voltarHref === '/meus-chamados' ? 'Meus chamados' : 'Central de Instalações'}</Link>
             <h1 className="truncate text-base font-semibold text-tema-tinta sm:text-lg">{h.cliente}</h1>
             <p className="truncate text-xs text-tema-suave">{h.codigo}{h.plano ? ` · ${h.plano}` : ''} · {h.enderecoResumo}</p>
           </div>
           <div className="flex items-center gap-2">
             <span className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold', grafo.cancelado ? VISUAL_STATUS.CANCELADO.chip : atual ? VISUAL_STATUS[atual.status].chip : VISUAL_STATUS.CONCLUIDO.chip)}>{h.statusAtual}</span>
+            {!modoJanela && <button type="button" onClick={() => window.open(`/painel-instalacao/${grafo.chamadoId}`, `gts-inst-${grafo.chamadoId}`, 'popup=yes,width=1500,height=950')} className="gts-btn-secondary inline-flex items-center gap-1 text-xs"><AppWindow className="h-3.5 w-3.5" aria-hidden />Abrir em janela separada</button>}
             {perfil && perfil !== 'TECNICO' && <Link href={`/agenda?chamadoId=${grafo.chamadoId}`} className="gts-btn-secondary inline-flex items-center gap-1 text-xs"><ExternalLink className="h-3.5 w-3.5" aria-hidden />Chamado original</Link>}
           </div>
         </div>
@@ -127,7 +128,7 @@ export function AcompanhamentoInstalacao({ chamadoId, voltarHref = '/instalacoes
 
       {/* ---------------------------------------------------------------- mapa + painel */}
       <div className={cn('grid min-h-0 gap-3', painelAberto && selecao ? 'lg:grid-cols-[minmax(0,1fr)_22rem]' : 'lg:grid-cols-[minmax(0,1fr)]')}>
-        <div className={cn(telaCheia ? 'h-[calc(100vh-14rem)] min-h-[420px]' : 'h-[68vh] min-h-[420px] lg:h-[calc(100vh-22rem)] lg:min-h-[520px]')}>
+        <div className={cn(telaCheia ? 'h-[calc(100vh-14rem)] min-h-[420px]' : modoJanela ? 'h-[68vh] min-h-[420px] lg:h-[calc(100vh-17rem)] lg:min-h-[520px]' : 'h-[68vh] min-h-[420px] lg:h-[calc(100vh-22rem)] lg:min-h-[520px]')}>
           {visao === 'mapa'
             ? <Mapa grafo={grafo} selecionadoId={selecionadoId} onSelecionar={id => { setSelecionadoId(id); if (id) setPainelAberto(true) }}
                 painelAberto={painelAberto} onAlternarPainel={() => setPainelAberto(a => !a)} telaCheia={telaCheia} onTelaCheia={alternarTelaCheia} />
@@ -136,7 +137,7 @@ export function AcompanhamentoInstalacao({ chamadoId, voltarHref = '/instalacoes
 
         {/* desktop: coluna lateral; tablet/celular: gaveta na parte de baixo */}
         {selecao && painelAberto && (
-          <div className="hidden h-[calc(100vh-22rem)] min-h-[520px] lg:block"><PainelEtapa grafo={grafo} selecao={selecao} onFechar={() => setSelecionadoId(null)} onGrafo={definir} onAtualizar={() => refetch()} /></div>
+          <div className={cn('hidden min-h-[520px] lg:block', modoJanela ? 'h-[calc(100vh-17rem)]' : 'h-[calc(100vh-22rem)]')}><PainelEtapa grafo={grafo} selecao={selecao} onFechar={() => setSelecionadoId(null)} onGrafo={definir} onAtualizar={() => refetch()} /></div>
         )}
       </div>
       {selecao && painelAberto && (

@@ -12,7 +12,7 @@ const PUBLIC_ROUTES = [
 
 const ROTAS_TECNICO = [
   '/meus-chamados',
-  '/instalacoes',
+  '/painel-instalacao',
   '/diagnostico-conexao',
   '/historico-os',
   '/meu-carro',
