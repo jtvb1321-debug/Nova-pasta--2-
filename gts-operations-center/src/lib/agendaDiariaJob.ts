@@ -1,6 +1,7 @@
 import { prisma } from './prisma'
 import { ativarChamadosAgendados } from './ativarAgendados'
 import { notificarAgendaDoDia } from './telegram'
+import { registrarEventoInstalacao } from './instalacoes/servico'
 
 const HORA_DISPARO_AGENDA = 21 // fim da jornada do plantao
 
@@ -29,7 +30,7 @@ async function verificar() {
       orderBy: { dataAgendada: 'asc' },
     })
 
-    await notificarAgendaDoDia(
+    const enviada = await notificarAgendaDoDia(
       chamados.map(c => ({
         cliente: c.cliente,
         endereco: c.endereco,
@@ -50,6 +51,8 @@ async function verificar() {
       })),
       inicioAmanha.toLocaleDateString('pt-BR')
     )
+    // Central de Instalacoes: instalacao agendada so e' "equipe notificada" quando o aviso do dia saiu de fato.
+    if (enviada === true) for (const c of chamados) if (c.tipo === 'INSTALACAO') await registrarEventoInstalacao(c.id, 'EQUIPE_NOTIFICADA', { ator: 'Sistema', etapa: 'NOTIFICADA', dados: { canal: 'Telegram (agenda do dia)', ok: true } })
 
     ultimoEnvioData = hojeStr
   } catch (error) {

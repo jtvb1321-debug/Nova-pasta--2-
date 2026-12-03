@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import Link from 'next/link'
 import {
   X, MapPin, Phone, Truck, Zap, CheckCircle, Package, FileText, Loader2,
   AlertTriangle, Activity, ScanLine, Ban, Brain, Navigation, MessageCircle, Clock, CalendarClock,
@@ -504,6 +505,11 @@ export function ModalAtendimento({ chamado, onClose, onAvancar, enviando, proxim
         {/* Rodape fixo: a acao principal da etapa fica sempre ao alcance do polegar */}
         {!tokenAvaliacao && (etapa === 'AGUARDANDO' || etapa === 'DESLOCAMENTO' || etapa === 'ATENDIMENTO') && (
           <div className="flex-shrink-0 border-t border-tema-linha bg-tema-superficie px-4 pt-3 pb-4 space-y-2">
+            {chamado.tipo === 'INSTALACAO' && (
+              <Link href={`/instalacoes/${chamado.id}`} className="flex min-h-[44px] w-full items-center justify-center rounded-xl border border-orange-500/30 bg-orange-500/[0.07] px-3 text-sm font-semibold text-orange-800 hover:bg-orange-500/15">
+                Acompanhar instalação (chegada, testes e pendências)
+              </Link>
+            )}
             {etapa === 'AGUARDANDO' && acao && (
               <button type="button" onClick={() => onAvancar('ABERTO')} disabled={enviando} className={botaoPrincipal}>
                 {enviando ? <Loader2 className="w-5 h-5 animate-spin" aria-hidden /> : <Truck className="w-5 h-5" aria-hidden />}

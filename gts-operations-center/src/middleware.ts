@@ -12,12 +12,14 @@ const PUBLIC_ROUTES = [
 
 const ROTAS_TECNICO = [
   '/meus-chamados',
+  '/instalacoes',
   '/diagnostico-conexao',
   '/historico-os',
   '/meu-carro',
   '/ponto',
   '/mapa-inmap',
   '/api/tickets',
+  '/api/instalacoes',
   '/api/teams',
   '/api/agenda',
   '/api/upload',

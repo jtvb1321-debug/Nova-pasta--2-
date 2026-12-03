@@ -372,6 +372,7 @@ model Chamado {
   diagnosticos        Diagnostico[]
   unidadesEquipamento UnidadeEquipamento[]
   avaliacao           AvaliacaoAtendimento?
+  instalacao          Instalacao?
 
   // Filtros usados o tempo todo pelos jobs em background (feedback, agenda
   // diaria) e pelas telas de chamados/relatorios - tabela sem nenhum indice
@@ -2061,4 +2062,61 @@ model GdNotificacao {
 
   @@index([lida, createdAt])
   @@map("gd_notificacoes")
+}
+
+// Central de Instalacoes: 1 acompanhamento por chamado do tipo INSTALACAO. O ESTADO das 12 etapas e' derivado no
+// servidor (campos do chamado + eventos + pendencias); estas tabelas guardam so o que o chamado nao registra.
+model Instalacao {
+  id        String   @id @default(cuid())
+  chamadoId String   @unique
+  /// Venda de origem (opcional): permite comprovar as etapas 01 e 02. Sem ela, ficam como "Nao registrado".
+  vendaId   String?
+  /// Controle de concorrencia: cada acao confirmada incrementa; a tela envia a versao que viu.
+  versao    Int      @default(1)
+  criadoPor String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  chamado    Chamado               @relation(fields: [chamadoId], references: [id], onDelete: Cascade)
+  eventos    InstalacaoEvento[]
+  pendencias InstalacaoPendencia[]
+
+  @@map("instalacoes")
+}
+
+/// Historico imutavel (so acrescenta): agendamentos, trocas de equipe, notificacao, chegada, testes, ativacao, pendencias.
+model InstalacaoEvento {
+  id           String   @id @default(cuid())
+  instalacaoId String
+  tipo         String
+  etapa        String?
+  em           DateTime @default(now())
+  atorId       String?
+  atorNome     String?
+  dados        Json?
+
+  instalacao Instalacao @relation(fields: [instalacaoId], references: [id], onDelete: Cascade)
+
+  @@index([instalacaoId, em])
+  @@map("instalacao_eventos")
+}
+
+/// Excecoes reais (aguardando material, cliente ausente, teste reprovado...). Viram nos complementares na timeline.
+model InstalacaoPendencia {
+  id           String    @id @default(cuid())
+  instalacaoId String
+  tipo         String
+  etapa        String
+  motivo       String
+  responsavel  String?
+  abertaEm     DateTime  @default(now())
+  abertaPor    String?
+  resolvidaEm  DateTime?
+  resolvidaPor String?
+  resolucao    String?
+
+  instalacao Instalacao @relation(fields: [instalacaoId], references: [id], onDelete: Cascade)
+
+  @@index([instalacaoId, abertaEm])
+  @@map("instalacao_pendencias")
 }

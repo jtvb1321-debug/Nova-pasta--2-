@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
@@ -733,6 +734,9 @@ export function PainelChamado({ onClose, ...p }: AcoesChamadoProps & { onClose: 
               <SeloRechamada chamado={c} className="px-1.5 py-px rounded font-semibold" />
               <span className="text-tema-apagado">aberto {timeAgo(c.createdAt)}</span>
             </div>
+            {c.tipo === 'INSTALACAO' && (
+              <Link href={`/instalacoes/${c.id}`} className="mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-orange-500/30 bg-orange-500/[0.07] px-3 text-xs font-semibold text-orange-800 hover:bg-orange-500/15">Acompanhar instalação</Link>
+            )}
           </div>
           <button onClick={onClose} className="text-tema-apagado hover:text-tema-tinta p-1.5 -m-1.5 rounded-md" aria-label="Fechar painel">
             <X className="w-5 h-5" />

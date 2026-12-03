@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma'
 import { auth } from '@/lib/auth'
 import { z } from 'zod'
 import { notificarNovoChamado } from '@/lib/telegram'
+import { abrirAcompanhamento, registrarEventoInstalacao } from '@/lib/instalacoes/servico'
 import { ativarChamadosAgendados } from '@/lib/ativarAgendados'
 import { detectarReincidencia, calcularInicioSla } from '@/lib/sla'
 import { extrairCoordenadasDeLinkMaps } from '@/lib/googleMaps'
@@ -214,6 +215,9 @@ export async function POST(request: NextRequest) {
       return novo
     })
 
+    // Central de Instalacoes: o acompanhamento nasce com o chamado (so tipo INSTALACAO; melhor esforco).
+    await abrirAcompanhamento(chamado, ((session.user as any)?.name || usuarioEmail) ?? null)
+
     // Notificar Telegram — Novo chamado despachado
    if (chamado.status !== 'AGENDADO') {
       notificarNovoChamado({
@@ -236,7 +240,7 @@ export async function POST(request: NextRequest) {
         escolaCodigoInep:  chamado.escolaCodigoInep,
         latitude:          chamado.latitude,
         longitude:         chamado.longitude,
-      }).catch(() => {})
+      }).then(r => { if (chamado.tipo === 'INSTALACAO') return registrarEventoInstalacao(chamado.id, 'EQUIPE_NOTIFICADA', { ator: 'Sistema', etapa: 'NOTIFICADA', dados: { canal: 'Telegram', ok: r?.ok === true } }) }).catch(() => {})
     }
     return NextResponse.json(chamado, { status: 201 })
   } catch (error) {

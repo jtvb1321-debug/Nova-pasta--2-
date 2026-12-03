@@ -6,6 +6,7 @@ import { ativarChamadosAgendados } from '@/lib/ativarAgendados'
 import { notificarACaminho } from '@/lib/telegram'
 import { enviarWhatsApp } from '@/lib/whatsapp'
 import { aplicarFiltrosListagem } from '@/lib/filtroChamados'
+import { abrirAcompanhamento } from '@/lib/instalacoes/servico'
 
 const createSchema = z.object({
   cliente:    z.string().min(1),
@@ -158,6 +159,9 @@ export async function POST(request: NextRequest) {
 
     return novoChamado
   })
+
+  // Central de Instalacoes: o acompanhamento nasce com o chamado (so tipo INSTALACAO; melhor esforco).
+  await abrirAcompanhamento(chamado, (session.user as any)?.name ?? null)
 
   return NextResponse.json(chamado, { status: 201 })
 }

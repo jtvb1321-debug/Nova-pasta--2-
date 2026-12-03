@@ -205,8 +205,8 @@ async function enviarFoto(chatId: string, fotoUrl: string, legenda?: string): Pr
   }
 }
 
-async function enviarFotoBuffer(chatId: string, buffer: Buffer, nomeArquivo: string, legenda?: string) {
-  if (!BOT_TOKEN || !chatId) return
+async function enviarFotoBuffer(chatId: string, buffer: Buffer, nomeArquivo: string, legenda?: string): Promise<boolean> {
+  if (!BOT_TOKEN || !chatId) return false
   try {
     const formData = new FormData()
     formData.append('chat_id', chatId)
@@ -222,9 +222,12 @@ async function enviarFotoBuffer(chatId: string, buffer: Buffer, nomeArquivo: str
     if (!res.ok) {
       const erro = await res.text()
       console.error('Telegram sendPhoto (buffer) falhou:', res.status, erro)
+      return false
     }
+    return true
   } catch (error) {
     console.error('Erro ao enviar foto (buffer) Telegram:', error)
+    return false
   }
 }
 
@@ -288,7 +291,7 @@ export async function notificarNovoChamado(chamado: {
         ],
       ])
 
-  await enviarMensagem(GROUP_OS!, texto)
+  return enviarMensagem(GROUP_OS!, texto) // resultado do envio: quem chama pode registrar que a equipe foi notificada
 }
 
 export async function notificarAgendaDoDia(
@@ -317,7 +320,7 @@ export async function notificarAgendaDoDia(
       `🔗 http://10.10.86.240:3000`,
     ])
     await enviarMensagem(GROUP_OS!, texto)
-    return
+    return false
   }
 
   try {
@@ -330,7 +333,7 @@ export async function notificarAgendaDoDia(
       `📋 <i>${chamados.length} chamado(s) agendado(s) - recebidos pelo plantão após as 18h.</i>`,
       `🔗 http://10.10.86.240:3000`,
     ])
-    await enviarFotoBuffer(GROUP_OS!, imagem, `agenda-${dataLabel.replace(/\//g, '-')}.png`, legenda)
+    return await enviarFotoBuffer(GROUP_OS!, imagem, `agenda-${dataLabel.replace(/\//g, '-')}.png`, legenda)
   } catch (error) {
     console.error('Erro ao gerar imagem da agenda, enviando texto como fallback:', error)
     const itens = chamados.map((c, i) => [
@@ -344,7 +347,7 @@ export async function notificarAgendaDoDia(
       ...itens,
       `🔗 http://10.10.86.240:3000`,
     ])
-    await enviarMensagem(GROUP_OS!, texto)
+    return (await enviarMensagem(GROUP_OS!, texto)).ok
   }
 }
 

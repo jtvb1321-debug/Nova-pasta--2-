@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { auth } from '@/lib/auth'
+import { registrarMudancasDoChamado } from '@/lib/instalacoes/servico'
 import { abaterTermos } from '@/lib/termoEstoque'
 import { registrarLog } from '@/lib/auditLog'
 import {
@@ -96,11 +97,13 @@ export async function PATCH(
     }
   }
 
+  let antesInstalacao: { equipeId: string | null; dataAgendada: Date | null; equipeNome: string | null } | null = null
   const chamado = await prisma.$transaction(async (tx) => {
     const chamadoAtual = await tx.chamado.findUnique({
       where: { id },
       include: { equipe: true },
     })
+    antesInstalacao = chamadoAtual ? { equipeId: chamadoAtual.equipeId, dataAgendada: chamadoAtual.dataAgendada, equipeNome: chamadoAtual.equipe?.nome ?? null } : null
 
     const dataUpdate: any = {}
     if (status)   dataUpdate.status   = status
@@ -334,6 +337,10 @@ export async function PATCH(
 
     return updated
   })
+
+  // Central de Instalacoes: registra no historico quem agendou, trocou a equipe, saiu a caminho, iniciou, finalizou ou cancelou
+  // (so tipo INSTALACAO; melhor esforco: nunca derruba a atualizacao do chamado).
+  await registrarMudancasDoChamado(chamado, antesInstalacao, { status, equipeId, dataAgendada, clienteAusente, fechadoAdmin }, ((session.user as any)?.name || (session.user as any)?.email) ?? null)
 
   // Avaliacao do cliente nasce na finalizacao - o tecnico mostra o QR code
   // na hora e o job de feedback manda o mesmo link por WhatsApp. O IP de quem
