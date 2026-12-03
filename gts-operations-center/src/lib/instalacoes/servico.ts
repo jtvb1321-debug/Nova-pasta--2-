@@ -117,7 +117,7 @@ export async function carregarGrafo(chamadoId: string, u: UsuarioCtx, agora = ne
     inst.vendaId ? prisma.venda.findUnique({ where: { id: inst.vendaId }, select: { data: true, planoVendido: true, clienteId: true, vendedor: { select: { nome: true } } } }) : null,
   ])
   return derivarGrafo({
-    instalacao: { id: inst.id, vendaId: inst.vendaId, versao: inst.versao }, chamado: paraEntradaChamado(c),
+    instalacao: { id: inst.id, vendaId: inst.vendaId, versao: inst.versao, criadaEm: inst.createdAt }, chamado: paraEntradaChamado(c),
     venda: venda ? { data: venda.data, vendedorNome: venda.vendedor?.nome ?? null, planoVendido: venda.planoVendido, clienteId: venda.clienteId } : null,
     eventos: eventosDe(eventos), pendencias: pendenciasDe(pendencias), sla: slaDoChamado(c, agora), usuario: { role: u.role, equipeId: u.equipeId },
   }, agora)
@@ -153,7 +153,7 @@ export async function listarResumos(u: UsuarioCtx, o: { situacao?: SituacaoLista
     const inst = porChamado.get(c.id)
     if (!inst) continue
     const g = derivarGrafo({
-      instalacao: { id: inst.id, vendaId: inst.vendaId, versao: inst.versao }, chamado: paraEntradaChamado(c), venda: null,
+      instalacao: { id: inst.id, vendaId: inst.vendaId, versao: inst.versao, criadaEm: inst.createdAt }, chamado: paraEntradaChamado(c), venda: null,
       eventos: eventosDe(evPor.get(inst.id) ?? []), pendencias: pendenciasDe(pdPor.get(inst.id) ?? []), sla: null, usuario: { role: u.role, equipeId: u.equipeId },
     }, agora)
     const atual = g.etapas.find(e => e.chave === g.etapaAtual) ?? null

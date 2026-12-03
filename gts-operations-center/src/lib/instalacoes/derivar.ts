@@ -39,7 +39,8 @@ export interface EntradaPendencia {
   resolvidaEm: Date | null; resolvidaPor: string | null; resolucao: string | null
 }
 export interface EntradaGrafo {
-  instalacao: { id: string; vendaId: string | null; versao: number }
+  /** criadaEm: quando o acompanhamento nasceu (para reconhecer instalacoes HISTORICAS, finalizadas antes de ele existir). */
+  instalacao: { id: string; vendaId: string | null; versao: number; criadaEm?: Date }
   chamado: EntradaChamado
   venda: { data: Date; vendedorNome: string | null; planoVendido: string; clienteId: string | null } | null
   eventos: EntradaEvento[]
@@ -143,7 +144,10 @@ export function derivarGrafo(e: EntradaGrafo, agora: Date): GrafoInstalacao {
   // Teste reprovado encerra a execucao: a etapa de testes volta a ser a atual (refazer), em vez de seguir 'em andamento'.
   const testesReprovados = !!evTestes && !testesAprovados
   const emCurso = lastEv >= 0 && ETAPAS[lastEv].modo === 'EM_CURSO' && !(ordem[lastEv] === 'INICIADA' && testesReprovados)
-  const idxAtual = lastEv >= ordem.length - 1 ? -1 : emCurso ? lastEv : lastEv + 1
+  // Instalacao HISTORICA: ja estava finalizada quando o acompanhamento foi criado (chamados anteriores a esta funcionalidade).
+  // Nao ha como comprovar a ativacao: a etapa fica "Nao registrado" e a instalacao nao entra na fila de pendencias do NOC.
+  const historica = c.status === 'FINALIZADO' && !!c.dataFim && !!e.instalacao.criadaEm && e.instalacao.criadaEm > c.dataFim && !ev.ATIVACAO.ok
+  const idxAtual = historica || lastEv >= ordem.length - 1 ? -1 : emCurso ? lastEv : lastEv + 1
   const chaveAtual = idxAtual >= 0 ? ordem[idxAtual] : null
 
   // ---------------------------------------------------------------- pendencias (registros reais + sinal do chamado)
@@ -252,8 +256,8 @@ export function derivarGrafo(e: EntradaGrafo, agora: Date): GrafoInstalacao {
     if (k === 'AGENDADO' && podeNOC && vivo && !c.dataInicio) acoes.push('AGENDAR')
     if (k === 'EQUIPE' && podeNOC && vivo && !c.dataInicio) acoes.push('ALTERAR_EQUIPE')
     if (k === 'NO_LOCAL' && podeCampo && !cancelado && ev.A_CAMINHO.ok && !ev.NO_LOCAL.ok && c.status !== 'FINALIZADO' && !abertas.some(p => !PENDENCIA_PAUSA.includes(p.tipo))) acoes.push('REGISTRAR_CHEGADA')
-    if (k === 'TESTES' && podeCampo && !cancelado && ev.INICIADA.ok && !ev.TESTES.ok) acoes.push('REGISTRAR_TESTES')
-    if (k === 'ATIVACAO' && podeNOC && !cancelado && ev.CONCLUIDA.ok && !ev.ATIVACAO.ok) acoes.push('ATIVAR_ENCERRAR')
+    if (k === 'TESTES' && podeCampo && !cancelado && !historica && ev.INICIADA.ok && !ev.TESTES.ok) acoes.push('REGISTRAR_TESTES')
+    if (k === 'ATIVACAO' && podeNOC && !cancelado && !historica && ev.CONCLUIDA.ok && !ev.ATIVACAO.ok) acoes.push('ATIVAR_ENCERRAR')
     if (atual && vivo && (podeNOC || (tecnicoDaEquipe && idxAtual >= ordem.indexOf('A_CAMINHO')))) acoes.push('ABRIR_PENDENCIA')
 
     let proxima: string | null = null

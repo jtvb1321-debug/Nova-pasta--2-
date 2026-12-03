@@ -141,6 +141,7 @@ function Canvas({ grafo, selecionadoId, onSelecionar, painelAberto, onAlternarPa
   const rf = useReactFlow()
   const caixa = useRef<HTMLDivElement>(null)
   const [largura, setLargura] = useState(1200)
+  const [medido, setMedido] = useState(false)
   const [animar, setAnimar] = useState(true)
   const colunas = colunasPara(largura)
   const iniciou = useRef(false)
@@ -152,8 +153,9 @@ function Canvas({ grafo, selecionadoId, onSelecionar, painelAberto, onAlternarPa
   useEffect(() => {
     const el = caixa.current
     if (!el || typeof ResizeObserver === 'undefined') return
-    const ro = new ResizeObserver(([e]) => setLargura(Math.round(e.contentRect.width)))
+    const ro = new ResizeObserver(([e]) => { setLargura(Math.round(e.contentRect.width)); setMedido(true) })
     ro.observe(el)
+    setLargura(Math.round(el.getBoundingClientRect().width) || 1200); setMedido(true)
     return () => ro.disconnect()
   }, [])
 
@@ -177,7 +179,7 @@ function Canvas({ grafo, selecionadoId, onSelecionar, painelAberto, onAlternarPa
 
   const edges = useMemo<Edge[]>(() => grafo.arestas.map(a => {
     const i = grafo.etapas.findIndex(e => e.id === a.de)
-    const pts = a.tipo === 'EXCECAO' ? { origem: 'xb', destino: 'tt' } : pontosDaAresta(i, colunas)
+    const pts = a.tipo === 'EXCECAO' ? (colunas === 1 ? { origem: 'sr', destino: 'tl' } : { origem: 'xb', destino: 'tt' }) : pontosDaAresta(i, colunas)
     // so a conexao da etapa atual anima (a pausa e' feita por CSS, tambem com prefers-reduced-motion)
     const estado = a.estado
     return { id: a.id, source: a.de, target: a.ate, sourceHandle: pts.origem, targetHandle: pts.destino, type: 'fluxo', data: { estado, excecao: a.tipo === 'EXCECAO' }, selectable: false, focusable: false, deletable: false, reconnectable: false }
@@ -190,22 +192,24 @@ function Canvas({ grafo, selecionadoId, onSelecionar, painelAberto, onAlternarPa
   }, [rf, etapaAtualId])
   const ajustarTudo = useCallback(() => rf.fitView({ duration: 450, padding: 0.1 }), [rf])
 
-  // Primeira vista: tela larga mostra o fluxo todo; tela pequena abre na etapa atual. Depois disso zoom e posicao sao do usuario.
+  // Primeira vista (depois de medir a largura real): tela larga mostra o fluxo todo; tela pequena abre na etapa atual.
+  // Depois disso zoom e posicao sao do usuario.
   useEffect(() => {
-    if (iniciou.current) return
+    if (!medido || iniciou.current) return
     iniciou.current = true
-    const t = setTimeout(() => (colunas <= 2 ? centralizarAtual() : ajustarTudo()), 60)
+    const t = setTimeout(() => (colunas <= 2 ? centralizarAtual() : ajustarTudo()), 80)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [medido])
   // Mudou a quantidade de colunas (girou o aparelho, abriu o painel): reenquadra.
   const colunasAntes = useRef(colunas)
   useEffect(() => {
     if (colunasAntes.current === colunas) return
     colunasAntes.current = colunas
-    const t = setTimeout(ajustarTudo, 80)
+    const t = setTimeout(() => (colunas <= 2 ? centralizarAtual() : ajustarTudo()), 90)
     return () => clearTimeout(t)
-  }, [colunas, ajustarTudo])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [colunas])
 
   return (
     <div ref={caixa} className={cn('gts-mapa relative h-full w-full overflow-hidden rounded-2xl border border-tema-linha bg-tema-fundo', !animar && 'gts-mapa-pausado', className)}>
@@ -223,7 +227,7 @@ function Canvas({ grafo, selecionadoId, onSelecionar, painelAberto, onAlternarPa
           nodeColor={n => (n.type === 'pendencia' ? '#f97316' : n.data && (n.data as DadoEtapa).no ? ({ CONCLUIDO: '#10b981', ATUAL: '#0ea5e9', ATRASADO: '#f97316', BLOQUEADO: '#ef4444', PAUSADO: '#f59e0b' } as Record<string, string>)[(n.data as DadoEtapa).no.status] ?? '#cbd5e1' : '#cbd5e1')} />}
       </ReactFlow>
 
-      <div className="absolute left-2 top-2 z-10 flex flex-col gap-1.5" role="toolbar" aria-label="Controles do mapa">
+      <div className="absolute left-2 top-2 z-10 flex flex-row flex-wrap gap-1.5 sm:flex-col" role="toolbar" aria-label="Controles do mapa">
         <Botao rotulo="Aumentar zoom" onClick={() => rf.zoomIn({ duration: 200 })}><ZoomIn className="h-4 w-4" aria-hidden /></Botao>
         <Botao rotulo="Diminuir zoom" onClick={() => rf.zoomOut({ duration: 200 })}><ZoomOut className="h-4 w-4" aria-hidden /></Botao>
         <Botao rotulo="Ajustar todas as etapas à tela" onClick={ajustarTudo}><Scan className="h-4 w-4" aria-hidden /></Botao>

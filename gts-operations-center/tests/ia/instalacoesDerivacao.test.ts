@@ -216,3 +216,26 @@ describe('instalacoes: layout em zigue-zague', () => {
     assert.deepEqual(pontosDaAresta(4, 4), { origem: 'sl', destino: 'tr' })
   })
 })
+
+describe('instalacoes: chamados historicos', () => {
+  it('finalizado ANTES de o acompanhamento existir nao fica eternamente "aguardando ativacao": ativacao "Nao registrado" e fora da fila', () => {
+    const g = derivarGrafo({
+      instalacao: { id: 'i1', vendaId: null, versao: 1, criadaEm: t('2026-12-03T09:00:00') },
+      chamado: chamado({ ...EQ, status: 'FINALIZADO', dataAgendada: t('2026-11-01T08:00:00'), dataACaminho: t('2026-11-01T08:05:00'), dataInicio: t('2026-11-01T08:50:00'), dataFim: t('2026-11-01T10:30:00') }),
+      venda: null, eventos: [], pendencias: [], sla: null, usuario: { role: 'ADMIN', equipeId: null },
+    }, AGORA)
+    assert.equal(g.etapaAtual, null)
+    assert.equal(st(g).ATIVACAO, 'NAO_REGISTRADO')
+    assert.equal(g.cabecalho.statusAtual, 'Concluída')
+    assert.ok(g.etapas.every(e => e.acoes.length === 0), 'nenhuma acao sobre historico')
+  })
+
+  it('finalizado DEPOIS de o acompanhamento existir segue aguardando a ativacao do NOC', () => {
+    const g = derivarGrafo({
+      instalacao: { id: 'i1', vendaId: null, versao: 1, criadaEm: t('2026-12-03T07:00:00') },
+      chamado: chamado({ ...EQ, status: 'FINALIZADO', dataAgendada: t('2026-12-03T08:00:00'), dataACaminho: t('2026-12-03T08:05:00'), dataInicio: t('2026-12-03T08:50:00'), dataFim: t('2026-12-03T09:30:00') }),
+      venda: null, eventos: [], pendencias: [], sla: null, usuario: { role: 'ADMIN', equipeId: null },
+    }, AGORA)
+    assert.equal(g.etapaAtual, 'ATIVACAO')
+  })
+})
